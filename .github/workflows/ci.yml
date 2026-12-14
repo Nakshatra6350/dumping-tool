@@ -38,7 +38,7 @@ jobs:
       - run: pnpm build
 
   integration:
-    name: Integration tests
+    name: Integration tests and production smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,12 +53,62 @@ jobs:
       - name: Start MySQL, Valkey, S3 and mail
         run: docker compose -f infra/docker-compose.dev.yml up -d --wait
       - name: Create the test buckets
-        run: pnpm --filter @dbrb/core dev:buckets
+        run: pnpm --filter @vyron/backend dev:buckets
       - name: Integration tests
         run: pnpm test:int
+      # The tests above run the TypeScript source. This runs what actually gets deployed.
+      - name: Build for production
+        run: pnpm build
+      - name: Smoke test of the production build
+        run: pnpm test:smoke
       - name: Service logs, if something failed
         if: failure()
         run: docker compose -f infra/docker-compose.dev.yml logs --tail=200
+
+  image:
+    name: Production image builds and starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start MySQL and Valkey
+        run: docker compose -f infra/docker-compose.dev.yml up -d --wait mysql redis
+      - name: Build the image
+        run: docker build -t vyron:ci .
+      - name: Start it in production mode
+        run: |
+          docker run -d --name vyron --network host \
+            -e NODE_ENV=production \
+            -e APP_URL=http://localhost:4000 \
+            -e API_URL=http://localhost:4000 \
+            -e DATABASE_URL=mysql://root:vyron_dev_root@127.0.0.1:3310/vyron_image_check \
+            -e TENANT_DB_PREFIX=vyronimg_ \
+            -e REDIS_URL=redis://127.0.0.1:6380/14 \
+            -e MASTER_KEY="$(openssl rand -hex 32)" \
+            -e SIGNING_KEY="$(openssl rand -hex 32)" \
+            -e PLATFORM_WORKSPACE=acme \
+            -e PLATFORM_OWNER_EMAIL=owner@example.com \
+            -e PLATFORM_OWNER_PASSWORD="$(openssl rand -hex 16)" \
+            vyron:ci
+      - name: It becomes ready, serves the website, guards the API and can report its migrations
+        run: |
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:4000/readyz > /dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4000/readyz
+          curl -fsS http://127.0.0.1:4000/ | grep -q '<div id="root">'
+          # It created the platform owner's workspace from its settings, so it is set up.
+          curl -fsS http://127.0.0.1:4000/api/v1/site | grep -q '"baseUrl":"http://localhost:4000","ready":true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4000/api/v1/auth/me)" = "401"
+          # A workspace is recognised by the header the web app sends, and by its address alone.
+          curl -fsS -H 'X-Tenant: acme' http://127.0.0.1:4000/api/v1/workspace | grep -q '"name":"Acme"'
+          curl -fsS -H 'Host: acme.localhost:4000' http://127.0.0.1:4000/api/v1/workspace | grep -q '"name":"Acme"'
+          curl -fsS -H 'X-Tenant: nobody' http://127.0.0.1:4000/api/v1/workspace | grep -q '"slug":"nobody","workspace":null'
+          docker exec vyron node backend/dist/cli/status.js
+      - name: Container logs, if something failed
+        if: failure()
+        run: docker logs vyron
 
   legacy:
     name: Legacy app tests

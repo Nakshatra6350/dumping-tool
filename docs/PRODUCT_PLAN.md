@@ -1,6 +1,6 @@
-# DBRB Product Plan v2: multi-tenant, compliance-first backup platform on AWS
+# Vyron Product Plan v2: multi-tenant, compliance-first backup platform on AWS
 
-> **Status:** **approved** (30 Sep 2026). Changes will be handled as they come up during the phases. Domain purchase approved. Primary AWS region: **Mumbai (`ap-south-1`)**. Product name: **DBRB**, *"Your database will be right back."* (see [BRAND.md](BRAND.md)).
+> **Status:** **approved** (30 Sep 2026). Changes will be handled as they come up during the phases. Domain purchase approved. Primary AWS region: **Mumbai (`ap-south-1`)**. Product name: **Vyron**, *"Recovery without boundaries."* (see [BRAND.md](BRAND.md)).
 > **Updated:** 4 Oct 2026. Build order changed to **local first**, and storage decisions refined. See decisions 16 to 21 and [section 11a](#11a-build-order-in-practice-local-first-in-milestones).
 > **Research date:** 30 Sep 2026.
 > **Caveats:** AWS prices are approximate on-demand figures and must be checked in the [AWS Pricing Calculator](https://calculator.aws/) for your region before you spend. This is not legal advice; have a lawyer review the Terms, Privacy Policy and DPA before any paid launch.
@@ -25,13 +25,17 @@
 | 12 | Frontend | **React + TypeScript** |
 | 13 | Languages | English + Hindi at launch, then Spanish, Portuguese (BR), German, French, Japanese; Arabic (RTL) later |
 | 14 | Time budget | 6–8 hours/week, possibly 12–16. Estimates below are in **hours** |
-| 15 | Name | **DBRB** ("DB, be right back" / DataBase Restore & Backup). Primary domain `dbrb.dev`, GitHub org `dbrbhq`. See [BRAND.md](BRAND.md) |
+| 15 | Name | **Vyron**, *"Recovery without boundaries."* Chosen on 12 Dec 2026 in place of the working name DBRB, which people found hard to remember and which said nothing about the product. The acorn logo and the forest green, beige and purple theme followed on 14 Dec. Example domain `vyrondb.dev`, not bought yet. See [BRAND.md](BRAND.md) |
 | 16 | Build order | **Local first.** Everything is built and tested on a local Docker stack that mirrors AWS service for service. The AWS account, the domain and deployment move to a later Deploy phase |
 | 17 | Storage switch | **A setting in the admin panel, not an environment variable.** The platform owner sets the default, decides which options workspaces may choose, and can pin one workspace. Each workspace's admin chooses within those rules |
 | 18 | S3 details | Bucket, region, endpoint and keys are **typed into the admin panel**, tested (write, read, signed link, delete) and stored encrypted. Nothing about storage is in environment files except the folder used by local disk |
 | 19 | Switching storage | Affects **new backups only**. Every stored object records where it is, so earlier backups stay downloadable from wherever they were written |
 | 20 | Delivery | **Milestones with a check-in after each:** M1 foundation and storage, M2 backup engines, M3 experience |
 | 21 | Engines after PostgreSQL and MySQL | **MongoDB, SQL Server, SQLite, Redis, Cassandra, ClickHouse.** The engine plug-in interface therefore supports single-stream, multi-file and direct-to-storage backups |
+| 22 | Where data lives | **Everything that belongs to a workspace is in that workspace's own database, its people included:** accounts, sessions, settings, storage details and the activity record. The main database only lists which workspaces exist, how to reach each one, and the platform owner's own rules. It holds no accounts. This replaces the earlier plan of accounts and memberships shared across workspaces (5 Oct 2026) |
+| 23 | Finding a workspace | **Each workspace has its own address** (`acme.vyrondb.dev`). The web app reads the workspace from the address and sends it with every API call in the `X-Tenant` header. The workspace's database is named after the address (`vyron_t_acme`), not after a random ID |
+| 24 | Accounts | **An account belongs to one workspace.** The same email in two workspaces is two accounts with two passwords. A consequence of decision 22 |
+| 25 | Platform owner | **Named in the server's settings and created by the server itself.** One workspace runs the installation and its owners are the platform owners. Every start checks for it: if it is missing it is created from `PLATFORM_WORKSPACE`, `PLATFORM_OWNER_EMAIL` and `PLATFORM_OWNER_PASSWORD`, and if it exists nothing happens. No sign-up can create or claim it, and until it exists the installation is closed (5 Oct 2026) |
 
 ### Why AGPL-3.0 + commercial (plain-English)
 - **What the free edition allows:** anyone can use, self-host and modify the core for free. If someone runs a *modified* version as a service for others, they must publish their changes. That stops a big company from quietly reselling your product.
@@ -71,9 +75,9 @@ The current dump engine, schedule logic, validation rules and UI design system a
         ┌───────────────┼──────────────────────────────┐
         ▼               ▼                              ▼
    Redis (Valkey)   MySQL server(s)                AWS KMS (envelope keys)
-   ─ BullMQ queues  ─ platform DB (tenants, plans,
-   ─ pub/sub (SSE)    billing, identities, platform audit)
-   ─ rate limits    ─ tenant_<id> DB per tenant (jobs, dumps,
+   ─ BullMQ queues  ─ platform DB (tenants, connections,
+   ─ pub/sub (SSE)    plans, billing, platform audit)
+   ─ rate limits    ─ one DB per tenant (accounts, jobs, dumps,
    ─ locks, caches    settings, roles, tenant audit, notifications)
         ▲
         │ jobs
@@ -119,7 +123,7 @@ The current dump engine, schedule logic, validation rules and UI design system a
 The AWS Free Plan for new accounts (since 15 Jul 2025) gives **$100–$200 in credits valid for 6 months**, not the old 12-month free tier ([AWS terms](https://aws.amazon.com/free/terms), [summary](https://infratally.com/articles/aws-free-tier-2026/)).
 
 ### High availability and traffic spikes
-- **Stateless API.** A session is a row in the platform database; the cookie carries a random token and only its hash is stored. Any instance can serve any request, and signing someone out everywhere is one delete. Redis pub/sub fans SSE events out to whichever instance holds the user's connection.
+- **Stateless API.** A session is a row in its workspace's own database; the cookie carries a random token and only its hash is stored. Any instance can serve any request, and signing someone out everywhere is one delete. Redis pub/sub fans SSE events out to whichever instance holds the user's connection.
 - **Load balancing.** An ALB with health checks (`/healthz`, `/readyz`) and connection draining. Deploys drain SSE and in-flight requests cleanly.
 - **Auto scaling.** API scales on CPU and request count; workers scale on **BullMQ queue depth** (a custom CloudWatch metric).
 - **Backpressure.** Per-tenant and per-plan concurrency limits; global limiter in Redis; rate limits per IP, user, tenant and API key.
@@ -141,22 +145,23 @@ MySQL remains the source of truth. Redis holds nothing that can't be rebuilt.
 
 ### Two kinds of database
 - **`platform` database (shared):**
-  - tenants, the tenant → database-server registry, plans and entitlements, subscriptions and billing events;
-  - global user identities, memberships (a user can belong to several tenants);
-  - notification templates, platform broadcasts, platform audit log, usage meters.
-- **`tenant_<id>` database (one per tenant):**
+  - tenants, how to reach each tenant's database, plans and entitlements, subscriptions and billing events;
+  - the platform owner's rules, notification templates, platform broadcasts, platform audit log, usage meters;
+  - **no accounts** (decision 22).
+- **A database per tenant, named after its address (`vyron_t_acme`):**
+  - its accounts, their roles and their sessions;
   - database connections (encrypted), storage configs (encrypted), jobs, schedules, runs/dumps, restore tests;
   - tenant settings and policies, custom roles, tenant audit log, in-app notifications, notification preferences.
 
 ### Isolation in depth
 1. **A separate MySQL database per tenant.**
-2. **A separate MySQL user per tenant**, granted `ALL ON tenant_<id>.*` only. The app connects to a tenant's database *with that tenant's credentials*, so even an application bug cannot read another tenant's tables.
-3. **Tenant context resolved once per request** (from the session's active tenant) and passed explicitly. There is no global "current tenant" variable.
+2. **A separate MySQL user per tenant**, granted `ALL` on that tenant's database only. The app connects to a tenant's database *with that tenant's credentials*, so even an application bug cannot read another tenant's tables.
+3. **Tenant context resolved once per request** (from the workspace's address, which the web app sends in the `X-Tenant` header) and passed explicitly. There is no global "current tenant" variable. A session cookie is only ever looked up in that tenant's database.
 4. **Per-tenant encryption keys:** a KMS-generated data key per tenant (envelope encryption) protects DB credentials, bucket credentials and dump files. Deleting a tenant's key crypto-shreds everything it protected.
 5. **Cross-tenant test suite in CI:** every endpoint is called as tenant A against tenant B's IDs, and must return 404/403. **This is a release blocker.**
 
 ### Lifecycle
-- **Provisioning:** create the database, create the user and grants, run migrations, seed default roles and settings, then register the tenant in `platform`.
+- **Provisioning:** reserve the address in `platform`, create the database and the user with its grants, run migrations, create the first account inside it, then open the tenant for use. A failure removes what was created and frees the address.
 - **Migrations:** a runner applies versioned migrations to *every* tenant database in batches, tracks the version per tenant, and can resume after failure.
 - **Moving an Enterprise tenant to a dedicated instance:** dump → restore on the new RDS → switch the registry entry → verify → drop the old database. We use our own product to do it.
 - **Deletion:** `DROP DATABASE` + drop user + destroy the KMS data key + purge managed-storage objects. This is a clean, provable erasure for GDPR and DPDP.
@@ -340,7 +345,7 @@ New obligations introduced by this version, on top of v1 (GDPR, DPDP, CCPA, EU C
 | Workers | Node/TS spawning `pg_dump`/`mysqldump`/`mariadb-dump` (Go agent later) |
 | AWS | EC2 (Graviton), ALB + ASG, RDS MySQL, ElastiCache, S3, KMS, SES, Lambda, EventBridge Scheduler, CloudWatch, SSM Parameter Store, Route 53, CloudFront |
 | Infra as code | **AWS CDK in TypeScript** (same language as the app); GitHub Actions deploying via **OIDC** (no stored AWS keys) |
-| Monorepo | pnpm workspaces (Turborepo only if build times ask for it): `apps/web`, `apps/api`, `packages/core`, `packages/shared`, `infra/`, `ee/`; `apps/worker` arrives in M2. The platform console is a section of the web app, not a separate app |
+| Repository | pnpm workspace with three packages: `frontend/` (the website), `backend/` (the API, the business logic, the migrations and the commands) and `shared/` (types and validation used by both), plus `infra/` and `ee/`. The worker in M2 is another entry point of `backend/`, not another package. The platform console is a section of the website, not a separate app |
 | Testing | Vitest, Playwright E2E, Testcontainers (MySQL 5.7/8.0/8.4, MariaDB 10/11, PG 12–18), **cross-tenant isolation suite**, kill-switch chaos tests, axe, k6 load tests |
 | Supply chain | CodeQL, Dependabot, gitleaks, Trivy, Syft SBOM, license allow-list, cosign-signed images |
 | Observability | CloudWatch logs and metrics, OpenTelemetry traces, error tracking with PII scrubbing, public status page |
@@ -357,7 +362,7 @@ Estimates are in hours. At **8 h/week, 1 week ≈ 8 h**; at 16 h/week, halve the
 | Phase | Scope | Hours | Weeks @8h | Weeks @16h |
 |---|---|---|---|---|
 | **0. Foundations** | Name + trademark/domain check; monorepo TS; CI security pipeline; AGPL + `ee/` + CLA; legal drafts (Privacy, Terms, AUP, DPA); threat model; **AWS account hardening** (root MFA, budgets/alarms, OIDC deploy role); CDK skeleton | 30 | ~4 | ~2 |
-| **1. Multi-tenant core (MVP v1)** | `platform` DB + per-tenant DB/user provisioning; tenant routing and migration runner; sign-up/verify/reset/**2FA**; memberships and tenant switcher; **built-in RBAC**; port jobs/dumps/scheduler to MySQL + BullMQ; React app shell + i18n (en/hi) + per-user timezone; **managed S3 + BYO** with **presigned downloads**; KMS envelope encryption; **audit log v1** (hash chain); cross-tenant test suite; deploy **Stage A** on EC2 | 110 | ~14 | ~7 |
+| **1. Multi-tenant core (MVP v1)** | `platform` DB + per-tenant DB/user provisioning; tenant routing and migration runner; sign-up/verify/reset/**2FA**; an address and accounts per tenant; **built-in RBAC**; port jobs/dumps/scheduler to MySQL + BullMQ; React app shell + i18n (en/hi) + per-user timezone; **managed S3 + BYO** with **presigned downloads**; KMS envelope encryption; **audit log v1** (hash chain); cross-tenant test suite; deploy **Stage A** on EC2 | 110 | ~14 | ~7 |
 | **2. Billing, entitlements, kill switch** | Plan catalog and limits; entitlement engine + Redis cache; `BillingProvider` with test mode; usage metering; lifecycle state machine; **4-layer kill switch** + chaos test; **platform console v1** (tenants, suspend/resume, overrides) | 60 | ~8 | ~4 |
 | **3. Notification service** | Outbox + dispatcher; SES email + in-app bell (SSE via Redis); preferences (user/tenant/mandatory); localized templates; onboarding and expiry sequences; broadcasts; **SES bounces via SNS → Lambda** (first Lambda) | 45 | ~6 | ~3 |
 | **4. Admin configurability** | Configuration hierarchy with locks; **custom roles** + permission matrix UI; retention policies (days/count/GFS) + S3 lifecycle and Object Lock; security policies (2FA enforcement, sessions, IP allowlist); config versioning with diff and rollback; audit UI + export | 55 | ~7 | ~3.5 |
@@ -377,14 +382,14 @@ The phases above describe *what* gets built. Since 4 Oct 2026 the *order* is: bu
 
 | Milestone | What it delivers | Comes from |
 |---|---|---|
-| **M1. Foundation and storage** | Monorepo; local Docker stack; platform database plus one database and one MySQL user per workspace; encryption of secrets; sign-up, sign-in, sessions; roles; layered settings with pins; storage on local disk, platform S3 or the workspace's own S3, configured in the admin panel; tamper-evident activity record; React app in English and Hindi; tests, linting and CI | Phases 0 and 1 |
+| **M1. Foundation and storage** | Monorepo; local Docker stack; platform database plus one database and one MySQL user per workspace, each at its own address and holding its own accounts; encryption of secrets; sign-up, sign-in, sessions; roles; layered settings with pins; storage on local disk, platform S3 or the workspace's own S3, configured in the admin panel; tamper-evident activity record; React app in English and Hindi; tests, linting and CI | Phases 0 and 1 |
 | **M2. Backup engines** | Engine plug-in system; PostgreSQL and MySQL backup and restore; job queue and workers; scheduler; downloads through signed links; the legacy tool retired | Phases 1 and 6 |
 | **M3. Experience** | Dashboard; email and in-app notifications; members and invitations; activity views; translation polish | Phases 3 and 4 |
 | **Deploy** | AWS account, domain, KMS in place of the local master key, Stage A on EC2 | Phases 0 and 1 |
 
 Billing and the kill switch (Phase 2), admin configurability beyond storage (Phase 4), scale (Phase 5) and launch readiness (Phase 7) follow in the original order.
 
-**M1 status (4 Oct 2026): built and tested locally.** Deliberately left for later milestones: email verification, password reset and two-factor sign-in; invitations and belonging to more than one workspace; AWS KMS; browser end-to-end tests. See the limits listed in [ARCHITECTURE.md](ARCHITECTURE.md#11-known-limits-at-this-milestone).
+**M1 status (4 Oct 2026): built and tested locally.** On 5 Oct 2026 it was restructured to decisions 22 to 25: accounts and sessions moved out of the main database into each workspace's own, and workspaces got their own addresses. Deliberately left for later milestones: email verification, password reset and two-factor sign-in; invitations; AWS KMS; browser end-to-end tests. See the limits listed in [ARCHITECTURE.md](ARCHITECTURE.md#11-known-limits-at-this-milestone).
 
 ### Definition of done (every phase)
 - Unit, E2E and cross-tenant suites green; CI security gates green; SBOM published.
@@ -395,24 +400,17 @@ Billing and the kill switch (Phase 2), admin configurability beyond storage (Pha
 
 ---
 
-## 12. Name shortlist (quick-screened; a formal trademark and domain check comes in Phase 0)
+## 12. Name
 
-You asked for more interesting names. Quick web screening already ruled out Kintsugi (tax-compliance SaaS), Lifeboat (existing DB backup tool), Snapback / Boomerang (existing backup/recovery products), Stowaway (known malware name), Svalbard (Google backup project), Ambry (LinkedIn object store), DataCove and Stash.
-
-| Name | Tagline | Story | Screen result |
-|---|---|---|---|
-| **Coffer** | *"The strongbox for your databases."* | A coffer is where valuables are locked away. Short, premium, easy in any language | No backup-software conflict found |
-| **Mothball** | *"Pack it away. Bring it back perfect."* | "Mothballing" means storing something safely for later. Playful and memorable | No backup-software conflict found |
-| **Dumpling** | *"Wrap up your data. Serve it back anytime."* | Fun, and nods to the project's roots as a dumping tool | Not yet screened |
-| **Hoardly** | *"Hoard every byte. Restore in one click."* | Coined word, so easier to trademark | Not yet screened |
-
-Pick one or two, or tell me the feeling you want (serious/enterprise, playful/dev-friendly, technical), and I'll generate more in that direction.
+Decided: **Vyron**. The reasoning, the logo and the usage rules are in [BRAND.md](BRAND.md).
 
 ---
 
 ## 13. Open items
-1. ~~Name~~: **DBRB** chosen. Brand guide, logo and handle checks are in [BRAND.md](BRAND.md). Buy `dbrb.dev` (+ optional `dbrb.in`) and create the GitHub org `dbrbhq` at the start of Phase 0.
+1. ~~Name~~: **Vyron** chosen. Brand guide, logo and handle checks are in [BRAND.md](BRAND.md). Buy `vyrondb.dev` (+ optional `vyrondb.in`) and create the GitHub org `vyronhq` at the start of Phase 0.
 2. ~~Domain~~: approved; buy it once the name is final.
 3. ~~AWS region~~: Mumbai (`ap-south-1`). Low latency for you, and it covers India data residency. EU and US regions are added in Stage C.
 4. The domain, the GitHub org and the AWS account wait for the Deploy phase (decision 16).
-5. Before accepting outside contributions: have a lawyer review `CLA.md` and `ee/LICENSE`, and set up a mailbox for conduct reports so a code of conduct can name a working contact.
+5. Before accepting outside contributions: have a lawyer review `docs/CLA.md` and `ee/LICENSE`, and set up a mailbox for conduct reports so a code of conduct can name a working contact.
+6. Remove `legacy/` as soon as milestone 2 covers everything the old tool does.
+7. The Deploy phase needs a **wildcard DNS record and a wildcard certificate** for the domain, so that every workspace's address works (decision 23, and [DEPLOYMENT.md](DEPLOYMENT.md)).

@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="DBRB">
-  <!-- DBRB mark, single colour: follows `currentColor` (ink, white, or print). -->
-  <path fill="currentColor" fill-rule="evenodd"
-        d="M28 16H60A48 48 0 0 1 60 112H28A8 8 0 0 1 20 104V24A8 8 0 0 1 28 16Z
-           M42.5 64L56 42H62A22 22 0 0 1 62 86H56Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Vyron">
+  <!-- Vyron mark in one colour: follows currentColor. The V is cut out, so whatever is behind shows through. -->
+  <mask id="vyron-mono-v" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"><rect width="128" height="128" fill="#fff"/><path d="M46 79L64 104L82 79" fill="none" stroke="#000" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></mask>
+  <path d="M64 24C64 16 67 11 74 7" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+  <path d="M16 52C16 31 38 20 64 20C90 20 112 31 112 52C112 58 108 61 102 61H26C20 61 16 58 16 52Z" fill="currentColor"/>
+  <path d="M25 69H103C103 95 84 112 64 123C44 112 25 95 25 69Z" fill="currentColor" mask="url(#vyron-mono-v)"/>
 </svg>

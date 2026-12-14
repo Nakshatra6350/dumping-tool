@@ -15,7 +15,7 @@ export default tseslint.config(
       "**/coverage/**",
       "legacy/**",
       "data/**",
-      "packages/core/drizzle/**",
+      "backend/migrations/**",
     ],
   },
 
@@ -52,13 +52,13 @@ export default tseslint.config(
 
   // Command-line tools talk to the terminal.
   {
-    files: ["packages/core/src/cli/**/*.ts"],
+    files: ["backend/src/cli/**/*.ts"],
     rules: { "no-console": "off" },
   },
 
   // The web app runs in a browser.
   {
-    files: ["apps/web/**/*.{ts,tsx}"],
+    files: ["frontend/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
     plugins: { "react-hooks": reactHooks },
     rules: reactHooks.configs.recommended.rules,

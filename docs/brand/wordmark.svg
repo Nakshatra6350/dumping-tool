@@ -1,15 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 142 56" role="img" aria-label="DBRB">
-  <!-- DBRB wordmark: a custom geometric logotype drawn from straight stems and circular bowls
-       (8-unit stroke). Not a font, so never retype it. Colour follows `currentColor`. -->
-  <defs>
-    <clipPath id="dbrb-wm-clip">
-      <rect x="-2" y="8" width="146" height="40"/>
-    </clipPath>
-  </defs>
-  <g clip-path="url(#dbrb-wm-clip)" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="miter" stroke-linecap="butt">
-    <path d="M4 12H14A16 16 0 0 1 14 44H4Z"/>
-    <path d="M46 52V12H55A8 8 0 0 1 55 28H46M46 28H57A8 8 0 0 1 57 44H46"/>
-    <path d="M81 52V12H90A8 8 0 0 1 90 28H81M88 28L101 52"/>
-    <path d="M118 52V12H127A8 8 0 0 1 127 28H118M118 28H129A8 8 0 0 1 129 44H118"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 20 285 108" role="img" aria-label="Vyron">
+  <!-- The Vyron lettering, drawn with rounded strokes. Follows currentColor. -->
+  <g fill="none" stroke="currentColor" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 30L35 98L61 30"/>
+    <path d="M75 51L95 96M115 51L91 109Q86 121 73 120"/>
+    <path d="M136 98V51M136 73Q137 52 158 51"/>
+    <circle cx="191" cy="74.5" r="23.5"/>
+    <path d="M237 98V51M237 72C237 44 276 44 276 72V98"/>
   </g>
 </svg>

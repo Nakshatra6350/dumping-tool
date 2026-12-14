@@ -1,26 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 72" role="img" aria-label="DBRB">
-  <!-- DBRB horizontal lockup for LIGHT backgrounds: Return D mark + DBRB wordmark.
-       Wordmark caps are centred on the D; gap between them is 14 units. -->
-  <svg x="4" y="12" width="44" height="48" viewBox="20 16 88 96">
-    <defs>
-      <linearGradient id="dbrb-lockup-g" gradientUnits="userSpaceOnUse" x1="20" y1="16" x2="108" y2="112">
-        <stop offset="0" stop-color="#6366f1"/>
-        <stop offset="1" stop-color="#a855f7"/>
-      </linearGradient>
-    </defs>
-    <path fill="url(#dbrb-lockup-g)" fill-rule="evenodd"
-          d="M28 16H60A48 48 0 0 1 60 112H28A8 8 0 0 1 20 104V24A8 8 0 0 1 28 16Z
-             M42.5 64L56 42H62A22 22 0 0 1 62 86H56Z"/>
-  </svg>
-  <svg x="62" y="17.8" width="92.3" height="36.4" viewBox="0 0 142 56">
-    <defs>
-      <clipPath id="dbrb-lockup-clip"><rect x="-2" y="8" width="146" height="40"/></clipPath>
-    </defs>
-    <g clip-path="url(#dbrb-lockup-clip)" fill="none" stroke="#0f172a" stroke-width="8" stroke-linejoin="miter" stroke-linecap="butt">
-      <path d="M4 12H14A16 16 0 0 1 14 44H4Z"/>
-      <path d="M46 52V12H55A8 8 0 0 1 55 28H46M46 28H57A8 8 0 0 1 57 44H46"/>
-      <path d="M81 52V12H90A8 8 0 0 1 90 28H81M88 28L101 52"/>
-      <path d="M118 52V12H127A8 8 0 0 1 127 28H118M118 28H129A8 8 0 0 1 129 44H118"/>
-    </g>
-  </svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 418 128" role="img" aria-label="Vyron">
+  <!-- Vyron mark and lettering side by side, for light backgrounds. -->
+  <path d="M64 24C64 16 67 11 74 7" fill="none" stroke="#6f4fc4" stroke-width="9" stroke-linecap="round"/>
+  <path d="M16 52C16 31 38 20 64 20C90 20 112 31 112 52C112 58 108 61 102 61H26C20 61 16 58 16 52Z" fill="#6f4fc4"/>
+  <path d="M25 69H103C103 95 84 112 64 123C44 112 25 95 25 69Z" fill="#1f4d3a"/>
+  <path d="M46 79L64 104L82 79" fill="none" stroke="#fffcf5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(130 0)"><g fill="none" stroke="#16352a" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 30L35 98L61 30"/>
+    <path d="M75 51L95 96M115 51L91 109Q86 121 73 120"/>
+    <path d="M136 98V51M136 73Q137 52 158 51"/>
+    <circle cx="191" cy="74.5" r="23.5"/>
+    <path d="M237 98V51M237 72C237 44 276 44 276 72V98"/>
+  </g></g>
 </svg>

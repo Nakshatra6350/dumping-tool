@@ -3,7 +3,7 @@ dist
 coverage
 pnpm-lock.yaml
 legacy
-packages/core/drizzle
+backend/migrations
 *.svg
 LICENSE
 ee/LICENSE

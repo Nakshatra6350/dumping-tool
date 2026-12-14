@@ -1,14 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="DBRB">
-  <!-- DBRB mark, "Return D": a bold, solid D whose counter is cut as a left-pointing tip,
-       so the space inside points back: be right back / restore.
-       Brand gradient (app theme): #6366f1 -> #a855f7. -->
-  <defs>
-    <linearGradient id="dbrb-mark-g" gradientUnits="userSpaceOnUse" x1="20" y1="16" x2="108" y2="112">
-      <stop offset="0" stop-color="#6366f1"/>
-      <stop offset="1" stop-color="#a855f7"/>
-    </linearGradient>
-  </defs>
-  <path fill="url(#dbrb-mark-g)" fill-rule="evenodd"
-        d="M28 16H60A48 48 0 0 1 60 112H28A8 8 0 0 1 20 104V24A8 8 0 0 1 28 16Z
-           M42.5 64L56 42H62A22 22 0 0 1 62 86H56Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Vyron">
+  <!-- Vyron mark, the Acorn, for light backgrounds. See docs/BRAND.md. -->
+  <path d="M64 24C64 16 67 11 74 7" fill="none" stroke="#6f4fc4" stroke-width="9" stroke-linecap="round"/>
+  <path d="M16 52C16 31 38 20 64 20C90 20 112 31 112 52C112 58 108 61 102 61H26C20 61 16 58 16 52Z" fill="#6f4fc4"/>
+  <path d="M25 69H103C103 95 84 112 64 123C44 112 25 95 25 69Z" fill="#1f4d3a"/>
+  <path d="M46 79L64 104L82 79" fill="none" stroke="#fffcf5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

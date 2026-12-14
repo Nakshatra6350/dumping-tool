@@ -1,8 +1,8 @@
 {
-  "name": "dbrb",
+  "name": "vyron",
   "version": "0.1.0",
   "private": true,
-  "description": "DBRB: your database will be right back. A multi-tenant database backup and restore platform.",
+  "description": "Vyron: recovery without boundaries. A multi-tenant database backup and restore platform.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@12.9.1",
@@ -10,20 +10,23 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "concurrently -n api,web -c magenta,cyan \"pnpm --filter @dbrb/api dev\" \"pnpm --filter @dbrb/web dev\"",
-    "infra:up": "docker compose -f infra/docker-compose.dev.yml up -d && pnpm --filter @dbrb/core dev:buckets",
+    "dev": "concurrently -n backend,frontend -c magenta,cyan \"pnpm --filter @vyron/backend dev\" \"pnpm --filter @vyron/frontend dev\"",
+    "infra:up": "docker compose -f infra/docker-compose.dev.yml up -d && pnpm --filter @vyron/backend dev:buckets",
     "infra:down": "docker compose -f infra/docker-compose.dev.yml down",
     "infra:reset": "docker compose -f infra/docker-compose.dev.yml down -v",
-    "db:generate": "pnpm --filter @dbrb/core db:generate",
-    "db:migrate": "pnpm --filter @dbrb/core db:migrate",
-    "db:reset": "pnpm --filter @dbrb/core db:reset",
+    "db:generate": "pnpm --filter @vyron/backend db:generate",
+    "db:migrate": "pnpm --filter @vyron/backend db:migrate",
+    "db:status": "pnpm --filter @vyron/backend db:status",
+    "db:reset": "pnpm --filter @vyron/backend db:reset",
     "build": "pnpm -r build",
+    "start": "pnpm --filter @vyron/backend start",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
-    "test:int": "pnpm -r test:int"
+    "test:int": "pnpm -r test:int",
+    "test:smoke": "pnpm --filter @vyron/backend test:smoke"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

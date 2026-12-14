@@ -1,9 +1,9 @@
-DBRB Enterprise Edition Licence
+Vyron Enterprise Edition Licence
 
 Copyright (c) 2026 Nakshatra Garg. All rights reserved.
 
 This licence applies to everything in this directory ("ee/") and its
-subdirectories (the "Software"). It does not apply to the rest of the DBRB
+subdirectories (the "Software"). It does not apply to the rest of the Vyron
 repository, which is licensed under the GNU Affero General Public License,
 version 3 only.
 
@@ -14,7 +14,7 @@ version 3 only.
 
 2. What needs a subscription
 
-   You may use the Software in production only if you hold a valid DBRB
+   You may use the Software in production only if you hold a valid Vyron
    Enterprise subscription or licence key from the copyright holder that covers
    that use, and only within the limits of that subscription (for example the
    number of instances or workspaces).
@@ -29,8 +29,8 @@ version 3 only.
 4. Changes you make
 
    You may modify the Software for your own permitted use. Modifications remain
-   subject to this licence. If you send your modifications to the DBRB project,
-   the DBRB contributor licence agreement applies to them.
+   subject to this licence. If you send your modifications to the Vyron project,
+   the Vyron contributor licence agreement applies to them.
 
 5. Other software
 
