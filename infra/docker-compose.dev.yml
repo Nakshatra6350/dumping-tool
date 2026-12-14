@@ -46,7 +46,7 @@ services:
   #   vyron-platform      the platform's own bucket ("managed S3")
   #   vyron-tenant-demo   stands in for a customer's own bucket
   s3:
-    image: rustfs/rustfs:1.0.1
+    image: rustfs/rustfs:1.0.7
     environment:
       RUSTFS_ACCESS_KEY: vyron_s3_dev
       RUSTFS_SECRET_KEY: vyron_s3_dev_secret
